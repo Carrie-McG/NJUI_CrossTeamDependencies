@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cross-Team Dependencies</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f6f5f0;
+    --surface: #ffffff;
+    --border: #ddd9cf;
+    --border-light: #eae7df;
+    --text-primary: #1a1a18;
+    --text-secondary: #5a5850;
+    --text-tertiary: #92908a;
+    --text-hint: #b0ada5;
+    --radius: 10px;
+    --radius-sm: 6px;
+
+    --team-portal: #5DCAA5;
+    --team-claims: #378ADD;
+    --team-staff: #ED93B1;
+    --team-integrations: #7F77DD;
+    --team-payments: #97C459;
+    --team-infra: #888780;
+    --team-njsme: #EF9F27;
+    --team-cx: #F0997B;
+  }
+
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 36px 24px 60px;
+  }
+
+  h1 {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 20px 0 12px;
+    flex-wrap: wrap;
+  }
+
+  .search-wrap {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+  }
+
+  .search-wrap svg {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 9px 14px 9px 34px;
+    font-size: 13.5px;
+    font-family: inherit;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .search-input:focus { border-color: #aaa69c; }
+  .search-input::placeholder { color: var(--text-hint); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 15px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: #f0eeea; }
+
+  .btn.active {
+    background: #eef6f2;
+    border-color: #b8d8ca;
+    color: #1a5632;
+  }
+
+  .filter-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #1a5632;
+    display: none;
+  }
+
+  .filter-dot.visible { display: inline-block; }
+
+  .view-toggle {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .view-btn {
+    padding: 9px 15px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    border: none;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--text-secondary);
+    transition: all 0.12s;
+  }
+
+  .view-btn.active {
+    background: var(--text-primary);
+    color: var(--surface);
+  }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 0 2px;
+    margin-bottom: 20px;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 2px 0;
+    transition: opacity 0.15s;
+  }
+
+  .legend-item:hover { opacity: 0.7; }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .filters-panel {
+    display: none;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .filters-panel.open { display: block; }
+
+  .filter-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-tertiary);
+    margin-bottom: 8px;
+  }
+
+  .filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    padding: 5px 13px;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: #faf9f6;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .chip:hover { background: #f0eeea; }
+
+  .chip.active {
+    border-color: #1a5632;
+    background: #eef6f2;
+    color: #1a5632;
+  }
+
+  .goal-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-hint);
+    margin: 22px 0 8px 2px;
+  }
+
+  .goal-label:first-child { margin-top: 0; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    margin-bottom: 6px;
+    overflow: hidden;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .card:hover { border-color: var(--border); }
+  .card.expanded { border-color: var(--border); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 12px 16px;
+    cursor: pointer;
+    user-select: none;
+    border-left: 3.5px solid var(--team-color, var(--border));
+  }
+
+  .card-header:hover { background: #fdfcfa; }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-primary);
+    font-family: 'Newsreader', Georgia, serif;
+  }
+
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+    flex-wrap: wrap;
+  }
+
+  .status-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 9px;
+    border-radius: var(--radius-sm);
+    background: #f0eeea;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .card-meta {
+    font-size: 12.5px;
+    color: var(--text-tertiary);
+  }
+
+  .card-meta .team-name {
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .card-meta .sep { margin: 0 4px; }
+
+  .card-meta .dep-count { color: #8a6914; }
+  .card-meta .adv-count { color: #0F6E56; }
+
+  .chevron {
+    margin-top: 4px;
+    flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+
+  .card.expanded .chevron { transform: rotate(180deg); }
+
+  .card-body {
+    display: none;
+    border-left: 3.5px solid var(--team-color, var(--border));
+    border-top: 1px solid var(--border-light);
+    padding: 10px 16px 14px;
+  }
+
+  .card.expanded .card-body { display: block; }
+
+  .role-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .role-table td {
+    padding: 9px 0;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 13px;
+  }
+
+  .role-table tr:last-child td { border-bottom: none; }
+
+  .role-table .role-label-cell {
+    width: 115px;
+    padding-right: 8px;
+  }
+
+  .role-label-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .role-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .role-type {
+    font-weight: 500;
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+
+  .role-team {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 1px;
+    padding-left: 14px;
+  }
+
+  .role-note {
+    color: var(--text-secondary);
+    line-height: 1.55;
+    padding-left: 16px;
+  }
+
+  .card-dates {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-light);
+    font-size: 12.5px;
+    color: var(--text-tertiary);
+    line-height: 1.6;
+  }
+
+  .card-dates .date-key {
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .card-dates .date-sep {
+    margin: 0 6px;
+    color: var(--text-hint);
+  }
+
+  .matrix-wrap {
+    display: none;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .matrix-wrap.visible { display: block; }
+  .cards-wrap.hidden { display: none; }
+
+  .matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  .matrix th {
+    text-align: center;
+    padding: 10px 6px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-bottom: 2px solid var(--border);
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .matrix th:first-child {
+    text-align: left;
+    padding-left: 14px;
+    min-width: 200px;
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  .matrix td {
+    text-align: center;
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .matrix td:first-child {
+    text-align: left;
+    padding-left: 14px;
+    font-weight: 500;
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  .matrix tr:nth-child(even) td { background: #faf9f6; }
+  .matrix tr:hover td { background: #f5f3ee; }
+
+  .matrix-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff;
+    cursor: default;
+  }
+
+  .matrix-empty { color: var(--text-hint); font-size: 11px; }
+
+  .epic-goal-sub {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-tertiary);
+    margin-top: 1px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .no-results {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-tertiary);
+    font-size: 14px;
+  }
+
+  @media (max-width: 600px) {
+    .container { padding: 24px 16px 48px; }
+    .legend { gap: 10px; }
+    .toolbar { gap: 6px; }
+    .role-table .role-label-cell { width: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Cross-team dependencies</h1>
+  <p class="subtitle">March 25, 2026 · <span id="epicCount">10</span> epics across 8 teams</p>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+        <circle cx="7" cy="7" r="5.5" stroke="#b0ada5" stroke-width="1.5"/>
+        <path d="M11 11L14 14" stroke="#b0ada5" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <input type="text" class="search-input" placeholder="Search epics or teams..." id="searchInput">
+    </div>
+    <button class="btn" id="filterToggle" onclick="toggleFilters()">
+      <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M1.5 3.5H12.5M3.5 7H10.5M5.5 10.5H8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Filters
+      <span class="filter-dot" id="filterDot"></span>
+    </button>
+    <div class="view-toggle">
+      <button class="view-btn active" id="viewCards" onclick="setView('cards')">Cards</button>
+      <button class="view-btn" id="viewMatrix" onclick="setView('matrix')">Matrix</button>
+    </div>
+  </div>
+
+  <div class="filters-panel" id="filtersPanel">
+    <div class="filter-label">Filter by team</div>
+    <div class="filter-chips" id="teamChips"></div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="cards-wrap" id="cardsWrap"></div>
+  <div class="matrix-wrap" id="matrixWrap"></div>
+</div>
+
+<script>
+const TEAMS = [
+  { name: "Claimant Portal", color: "#5DCAA5" },
+  { name: "Claims Processing", color: "#378ADD" },
+  { name: "Staff Experience", color: "#ED93B1" },
+  { name: "Integrations", color: "#7F77DD" },
+  { name: "Payments", color: "#97C459" },
+  { name: "Infra", color: "#888780" },
+  { name: "NJ SME / Quality Ops", color: "#EF9F27" },
+  { name: "Claimant Experience", color: "#F0997B" },
+];
+
+function teamColor(name) {
+  const t = TEAMS.find(t => t.name === name);
+  return t ? t.color : "#888780";
+}
+
+const EPICS = [
+  {
+    goal: "Scale the portal",
+    name: "Deprecate SSI",
+    sub: "App router migration, Claimant Portal resiliency, Lexis Nexus firewall support",
+    status: "In progress",
+    roles: [
+      { type: "Owner", team: "Claimant Portal", note: "App router migration is changing how things are handled in the portal, impacting Claimant Experience. Dependency is now more defined." },
+      { type: "Dependency", team: "Claimant Experience", note: "Affected by Portal platform work (app router, translations, React state management). Temporarily impacts CX testing capacity and likely requires CX support for bug bashes." },
+      { type: "Dependency", team: "Infra", note: "Firewall support needed for the Lexis Nexis integration. Small request with a ticket already submitted." },
+    ],
+    dates: { "Translation library": "Completed prior to March 25", "App router / Lexis Nexus": "Ongoing; firewall ticket submitted to Infra" },
+  },
+  {
+    goal: "All new claims originate in the new system",
+    name: "Migrate IVR to AWS Connect",
+    sub: "Claim Status IVR migration, Weekly Certification IVR, future IVR milestones",
+    status: "Discovery",
+    roles: [
+      { type: "Owner", team: "Claims Processing", note: "Owns strategy. Q2 goal to migrate IVR intake from Avaya to AWS Connect may be a stretch goal. NJ prefers end-to-end modernization starting with Claim Status and Weekly Certification." },
+      { type: "Dependency", team: "Infra", note: "Milestone 1: Must configure Amazon Connect instance and lambdas to communicate with the persistence API in sandbox and prod. In progress with a clear path forward. Milestone 2: May be needed if new integration points are uncovered (precautionary)." },
+      { type: "Advisory", team: "Claimant Portal", note: "Milestone 1: Acting as advisors, reviewing PRs and providing existing claim state/PIN logic." },
+      { type: "Dependency", team: "NJ SME / Quality Ops", note: "Required for testing prior to Milestone 1 launch. Testing will be a major effort for Milestone 2 (Weekly Certification)." },
+      { type: "Dependency", team: "Payments", note: "Milestone 2: Ben Rous is being looped in to discuss how dirty certs impact weekly certification payments. Actively being scoped." },
+    ],
+    dates: { "Claim Status IVR": "Infra work ongoing; NJ testing to be scheduled", "Weekly Cert IVR": "Technical discovery underway as of March 25", "Q2 target": "End of June, acknowledged as a stretch" },
+  },
+  {
+    goal: "All new claims originate in the new system",
+    name: "Manually create & file claims end-to-end",
+    sub: "Payments V1, MARIO",
+    status: "In progress",
+    roles: [
+      { type: "Owner", team: "Staff Experience", note: "Owns Payments V1 and MARIO epics. Needs to learn scope and access patterns for Payments API endpoints (already built)." },
+      { type: "Dependency", team: "Infra", note: "Payments V1: Must set up connections to the Mulesoft instance." },
+      { type: "Advisory", team: "Integrations", note: "Payments V1: Advisory guidance for Mulesoft application setup (no direct work). Salesforce-to-Mulesoft pattern will inform IBIQ integration." },
+      { type: "Advisory", team: "Payments", note: "API endpoints needed for V1 are already built. Staff Experience needs to learn the scope and access patterns." },
+    ],
+    dates: { "MARIO": "In final stages, self-contained", "Payments V1": "In progress; Infra Mulesoft setup is a near-term dependency" },
+  },
+  {
+    goal: "Upgrade authentication",
+    name: "Utilize Cognito for authentication, allow MFAs and deprecate CSA",
+    sub: "Cognito migration, MFA rollout, CSA deprecation",
+    status: "Planning",
+    roles: [
+      { type: "Owner", team: "Claimant Portal", note: "Owns authentication migration strategy and Cognito implementation." },
+      { type: "Dependency", team: "Infra", note: "Cognito environment configuration and IAM setup required." },
+      { type: "Dependency", team: "Claimant Experience", note: "UX flows for MFA enrollment and recovery need CX input and testing." },
+    ],
+    dates: { "Cognito migration": "Planning phase", "MFA rollout": "Dependent on Cognito completion" },
+  },
+  {
+    goal: "Implement and launch our 2025 payments pilot",
+    name: "Simulate & analyze the replacement system's WPC",
+    sub: "Weekly payment calculation simulation and validation",
+    status: "In progress",
+    roles: [
+      { type: "Owner", team: "Payments", note: "Owns simulation design and accuracy validation against LOOPS payment calculations." },
+      { type: "Dependency", team: "Claims Processing", note: "Must provide test claim data and validate calculation logic against known outcomes." },
+      { type: "Advisory", team: "NJ SME / Quality Ops", note: "Providing domain guidance on edge cases in payment calculations (dependency allowances, partial payments, overpayment scenarios)." },
+    ],
+    dates: { "Simulation framework": "In development", "Validation round 1": "Target Q2" },
+  },
+  {
+    goal: "Establish the replacement system as the system of engagement for all pre-submission workflows",
+    name: "ICON: IBIQ Integration",
+    sub: "Interstate combined wage claim data exchange",
+    status: "Discovery",
+    roles: [
+      { type: "Owner", team: "Integrations", note: "Owns IBIQ integration design and implementation via Mulesoft." },
+      { type: "Dependency", team: "Infra", note: "Mulesoft environment and connectivity setup." },
+      { type: "Advisory", team: "Payments", note: "Payment calculation implications of combined wage claim data." },
+    ],
+    dates: { "IBIQ integration": "Discovery and design phase" },
+  },
+  {
+    goal: "Establish the replacement system as the system of engagement for all pre-submission workflows",
+    name: "SSN validation service",
+    sub: "SSN verification integration",
+    status: "In progress",
+    roles: [
+      { type: "Owner", team: "Integrations", note: "Owns SSN validation service integration." },
+      { type: "Dependency", team: "Infra", note: "Service endpoint configuration and security setup." },
+      { type: "Dependency", team: "Claims Processing", note: "Workflow integration for claim intake validation." },
+    ],
+    dates: { "SSN validation": "Implementation in progress" },
+  },
+  {
+    goal: "Other",
+    name: "PagerDuty Rollout",
+    sub: "Incident management tooling",
+    status: "In progress",
+    roles: [
+      { type: "Owner", team: "Infra", note: "Owns PagerDuty configuration and team onboarding." },
+      { type: "Advisory", team: "Staff Experience", note: "Providing input on alerting needs for staff-facing services." },
+    ],
+    dates: { "Rollout": "In progress" },
+  },
+  {
+    goal: "Other",
+    name: "GitHub Repository Migration",
+    sub: "Repository consolidation and migration",
+    status: "In progress",
+    roles: [
+      { type: "Owner", team: "Infra", note: "Owns repository migration strategy and execution." },
+      { type: "Dependency", team: "Claimant Portal", note: "Portal repos must be migrated with CI/CD pipeline updates." },
+    ],
+    dates: { "Migration": "Ongoing" },
+  },
+  {
+    goal: "Other",
+    name: "Scale AI initiatives",
+    sub: "AI tooling governance, prototyping culture, prompt engineering",
+    status: "In progress",
+    roles: [
+      { type: "Owner", team: "Staff Experience", note: "Leading AI prototyping culture and tool adoption across teams." },
+      { type: "Advisory", team: "Claims Processing", note: "Identifying AI-assisted workflow opportunities in claims adjudication." },
+    ],
+    dates: { "AI governance doc": "In review", "Prototyping workshops": "Ongoing" },
+  },
+];
+
+let currentView = "cards";
+let currentTeamFilter = "All teams";
+let expandedCards = new Set();
+
+function toggleFilters() {
+  const panel = document.getElementById("filtersPanel");
+  const btn = document.getElementById("filterToggle");
+  panel.classList.toggle("open");
+  btn.classList.toggle("active");
+}
+
+function setView(view) {
+  currentView = view;
+  document.getElementById("viewCards").classList.toggle("active", view === "cards");
+  document.getElementById("viewMatrix").classList.toggle("active", view === "matrix");
+  document.getElementById("cardsWrap").classList.toggle("hidden", view !== "cards");
+  document.getElementById("matrixWrap").classList.toggle("visible", view === "matrix");
+  if (view === "matrix") renderMatrix();
+}
+
+function setTeamFilter(team) {
+  currentTeamFilter = team;
+  document.querySelectorAll("#teamChips .chip").forEach(c => {
+    c.classList.toggle("active", c.dataset.team === team);
+  });
+  document.getElementById("filterDot").classList.toggle("visible", team !== "All teams");
+  render();
+  if (currentView === "matrix") renderMatrix();
+}
+
+function toggleCard(idx) {
+  if (expandedCards.has(idx)) expandedCards.delete(idx);
+  else expandedCards.add(idx);
+  render();
+}
+
+function getFiltered() {
+  const q = document.getElementById("searchInput").value.toLowerCase();
+  return EPICS.filter(e => {
+    const teamMatch = currentTeamFilter === "All teams" || e.roles.some(r => r.team === currentTeamFilter);
+    const searchMatch = !q || e.name.toLowerCase().includes(q) || e.roles.some(r => r.team.toLowerCase().includes(q)) || e.goal.toLowerCase().includes(q);
+    return teamMatch && searchMatch;
+  });
+}
+
+function ownerTeam(epic) {
+  const o = epic.roles.find(r => r.type === "Owner");
+  return o ? o.team : "";
+}
+
+function render() {
+  const filtered = getFiltered();
+  const goals = [...new Set(EPICS.map(e => e.goal))];
+  const wrap = document.getElementById("cardsWrap");
+
+  document.getElementById("epicCount").textContent = filtered.length;
+
+  let html = "";
+  for (const goal of goals) {
+    const epics = filtered.filter(e => e.goal === goal);
+    if (!epics.length) continue;
+
+    html += `<div class="goal-label">${goal}</div>`;
+
+    for (const epic of epics) {
+      const idx = EPICS.indexOf(epic);
+      const isOpen = expandedCards.has(idx);
+      const owner = ownerTeam(epic);
+      const color = teamColor(owner);
+      const depCount = epic.roles.filter(r => r.type === "Dependency").length;
+      const advCount = epic.roles.filter(r => r.type === "Advisory").length;
+      const dateEntries = Object.entries(epic.dates);
+      const firstDate = dateEntries.length ? dateEntries[0][1] : "";
+
+      html += `<div class="card${isOpen ? " expanded" : ""}" data-idx="${idx}">`;
+      html += `<div class="card-header" style="--team-color: ${color}" onclick="toggleCard(${idx})">`;
+      html += `<div>`;
+      html += `<div class="card-title-row">`;
+      html += `<span class="card-title">${epic.name}</span>`;
+      html += `<span class="status-badge">${epic.status}</span>`;
+      html += `</div>`;
+      html += `<div class="card-meta">`;
+      html += `<span class="team-name">${owner}</span>`;
+      if (depCount) html += `<span class="sep">&middot;</span><span class="dep-count">${depCount} ${depCount === 1 ? "dependency" : "dependencies"}</span>`;
+      if (advCount) html += `<span class="sep">&middot;</span><span class="adv-count">${advCount} advisory</span>`;
+      if (firstDate) html += `<span class="sep">&middot;</span>${firstDate}`;
+      html += `</div></div>`;
+      html += `<svg class="chevron" width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M4.5 6.75L9 11.25L13.5 6.75" stroke="#b0ada5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      html += `</div>`;
+
+      if (isOpen) {
+        html += `<div class="card-body" style="--team-color: ${color}">`;
+        html += `<table class="role-table">`;
+        for (const role of epic.roles) {
+          const rc = teamColor(role.team);
+          html += `<tr>`;
+          html += `<td class="role-label-cell"><div class="role-label-row"><span class="role-dot" style="background:${rc}"></span><span class="role-type">${role.type}</span></div><div class="role-team">${role.team}</div></td>`;
+          html += `<td class="role-note">${role.note}</td>`;
+          html += `</tr>`;
+        }
+        html += `</table>`;
+
+        if (dateEntries.length) {
+          html += `<div class="card-dates">`;
+          html += dateEntries.map(([k, v]) => `<span class="date-key">${k}:</span> ${v}`).join(`<span class="date-sep">&middot;</span>`);
+          html += `</div>`;
+        }
+
+        html += `</div>`;
+      }
+
+      html += `</div>`;
+    }
+  }
+
+  if (!filtered.length) html = `<div class="no-results">No epics match your search.</div>`;
+
+  wrap.innerHTML = html;
+}
+
+function renderMatrix() {
+  const filtered = getFiltered();
+  const teamNames = TEAMS.map(t => t.name);
+  const roleColors = { Owner: "#1a5632", Dependency: "#854F0B", Advisory: "#0F6E56", "Future dep.": "#534AB7", Joint: "#185FA5" };
+  const roleLetters = { Owner: "O", Dependency: "D", Advisory: "A", "Future dep.": "F", Joint: "J" };
+
+  let html = `<table class="matrix"><thead><tr><th>Epic</th>`;
+  for (const t of teamNames) html += `<th>${t}</th>`;
+  html += `</tr></thead><tbody>`;
+
+  for (const epic of filtered) {
+    html += `<tr><td><div>${epic.name}</div><div class="epic-goal-sub">${epic.goal}</div></td>`;
+    for (const t of teamNames) {
+      const role = epic.roles.find(r => r.team === t);
+      if (role) {
+        const bg = teamColor(t);
+        html += `<td><span class="matrix-dot" style="background:${bg}" title="${role.type}: ${role.note}">${roleLetters[role.type] || "?"}</span></td>`;
+      } else {
+        html += `<td><span class="matrix-empty">&mdash;</span></td>`;
+      }
+    }
+    html += `</tr>`;
+  }
+
+  html += `</tbody></table>`;
+  document.getElementById("matrixWrap").innerHTML = html;
+}
+
+function buildLegend() {
+  const el = document.getElementById("legend");
+  el.innerHTML = TEAMS.map(t =>
+    `<span class="legend-item" onclick="setTeamFilter('${t.name}')"><span class="legend-dot" style="background:${t.color}"></span>${t.name}</span>`
+  ).join("");
+}
+
+function buildChips() {
+  const el = document.getElementById("teamChips");
+  let html = `<button class="chip active" data-team="All teams" onclick="setTeamFilter('All teams')">All teams</button>`;
+  for (const t of TEAMS) {
+    html += `<button class="chip" data-team="${t.name}" onclick="setTeamFilter('${t.name}')">${t.name}</button>`;
+  }
+  el.innerHTML = html;
+}
+
+document.getElementById("searchInput").addEventListener("input", () => {
+  render();
+  if (currentView === "matrix") renderMatrix();
+});
+
+buildLegend();
+buildChips();
+render();
+</script>
+
+</body>
+</html>
